@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.1] - 2026-12-18
+
+### Added
+- **Animated Virtual Agent Cursor (`extension/content-agent.js`)**: smooth SVG pointer with `Antigravity` action badge (`клик`, `ввод`, `скролл`, `клавиша`), target element highlight box, click press bounce/ripple, and `sessionStorage` cursor position persistence across navigations.
+- **Popup Version Badge & 1-Click Reload (`extension/popup.html`, `extension/popup.js`)**: displays live manifest version (`v1.0.1`) and a `↻` reload button in the popup header.
+
+### Fixed
+- **Clean Screenshots (`extension/content-agent.js`, `extension/background.js`)**: fixed `setOverlayVisible` argument spreading in `runAgentMethod` and added `requestAnimationFrame` repaint delay so the indicator border, Stop pill, highlight box, and virtual cursor are completely hidden during `chrome_screenshot`.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

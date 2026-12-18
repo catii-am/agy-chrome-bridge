@@ -6,6 +6,17 @@ const indicatorToggle = document.getElementById('indicatorToggle');
 const detachBtn = document.getElementById('detachBtn');
 const blockedDomainsEl = document.getElementById('blockedDomains');
 const saveNote = document.getElementById('saveNote');
+const versionBadge = document.getElementById('versionBadge');
+const reloadExtBtn = document.getElementById('reloadExtBtn');
+
+try {
+  const manifest = chrome.runtime.getManifest();
+  if (manifest && manifest.version && versionBadge) {
+    versionBadge.textContent = 'v' + manifest.version;
+  }
+} catch {
+  // Ignore outside extension context
+}
 
 function renderState(state) {
   if (!state) return;
@@ -84,6 +95,12 @@ detachBtn.addEventListener('click', () => {
     loadState();
   });
 });
+
+if (reloadExtBtn) {
+  reloadExtBtn.addEventListener('click', () => {
+    chrome.runtime.reload();
+  });
+}
 
 loadState();
 setInterval(loadState, 2000);

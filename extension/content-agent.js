@@ -6,10 +6,51 @@
   const refs = new Map();
   let refCounter = 0;
   let hideTimer = null;
+  let chipTimer = null;
+  let targetTimer = null;
+  let hiddenForScreenshot = false;
+  let cursorX = null;
+  let cursorY = null;
   let overlayHost = null;
   let overlayGlow = null;
   let overlayPill = null;
+  let targetBoxEl = null;
+  let cursorWrapEl = null;
+  let cursorSvgEl = null;
+  let cursorChipEl = null;
   let pulseEl = null;
+
+  function loadCursorPos() {
+    if (typeof cursorX === 'number' && typeof cursorY === 'number') {
+      return { x: cursorX, y: cursorY };
+    }
+    try {
+      const raw = sessionStorage.getItem('__agy_cursor_pos');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+          cursorX = Math.max(8, Math.min(window.innerWidth - 8, parsed.x));
+          cursorY = Math.max(8, Math.min(window.innerHeight - 8, parsed.y));
+          return { x: cursorX, y: cursorY };
+        }
+      }
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+    cursorX = Math.round(window.innerWidth * 0.5);
+    cursorY = Math.round(window.innerHeight * 0.35);
+    return { x: cursorX, y: cursorY };
+  }
+
+  function saveCursorPos(x, y) {
+    cursorX = x;
+    cursorY = y;
+    try {
+      sessionStorage.setItem('__agy_cursor_pos', JSON.stringify({ x: Math.round(x), y: Math.round(y) }));
+    } catch {
+      // Ignore
+    }
+  }
 
   function ensureOverlay() {
     if (overlayHost && overlayHost.isConnected) {
@@ -72,6 +113,53 @@
         background: rgba(239, 68, 68, 0.35);
         color: #ffffff;
       }
+      .target-box {
+        position: fixed;
+        pointer-events: none;
+        border: 2px solid rgba(56, 189, 248, 0.88);
+        background: rgba(56, 189, 248, 0.08);
+        border-radius: 6px;
+        opacity: 0;
+        transition: opacity 0.18s ease, left 0.16s ease, top 0.16s ease, width 0.16s ease, height 0.16s ease;
+      }
+      .target-box.visible {
+        opacity: 1;
+      }
+      .cursor-wrap {
+        position: fixed;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        will-change: transform;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .cursor-svg {
+        display: block;
+        width: 22px;
+        height: 22px;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.48));
+        transform-origin: 3px 2px;
+        transition: transform 0.09s ease;
+      }
+      .cursor-svg.pressing {
+        transform: scale(0.86);
+      }
+      .cursor-chip {
+        position: absolute;
+        left: 17px;
+        top: 15px;
+        white-space: nowrap;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(56, 189, 248, 0.55);
+        color: #e2e8f0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      }
       .pulse {
         position: fixed;
         width: 24px;
@@ -113,10 +201,33 @@
       }
     });
 
+    targetBoxEl = document.createElement('div');
+    targetBoxEl.className = 'target-box';
+
+    cursorWrapEl = document.createElement('div');
+    cursorWrapEl.className = 'cursor-wrap';
+    cursorWrapEl.innerHTML = `
+      <svg class="cursor-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="agyCursorGrad" x1="2" y1="2" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#10b981"/>
+          </linearGradient>
+        </defs>
+        <path d="M4 2.5L19.5 11.2L12.6 13.4L9.8 20.5L4 2.5Z" fill="url(#agyCursorGrad)" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <span class="cursor-chip">Antigravity</span>
+    `;
+    cursorSvgEl = cursorWrapEl.querySelector('.cursor-svg');
+    cursorChipEl = cursorWrapEl.querySelector('.cursor-chip');
+
+    const startPos = loadCursorPos();
+    cursorWrapEl.style.transform = `translate3d(${startPos.x}px, ${startPos.y}px, 0)`;
+
     pulseEl = document.createElement('div');
     pulseEl.className = 'pulse';
 
-    shadow.append(style, overlayGlow, overlayPill, pulseEl);
+    shadow.append(style, overlayGlow, targetBoxEl, pulseEl, cursorWrapEl, overlayPill);
     (document.documentElement || document.body).appendChild(overlayHost);
   }
 
@@ -130,7 +241,7 @@
     if (hideTimer) clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
       hideOverlay();
-    }, 12000);
+    }, 18000);
   }
 
   function hideOverlay() {
@@ -143,6 +254,44 @@
     }
   }
 
+  function highlightTarget(el, showIndicator = true) {
+    if (!showIndicator || !el || typeof el.getBoundingClientRect !== 'function') return;
+    showOverlay(true);
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 && rect.height <= 0) return;
+    targetBoxEl.style.left = `${Math.max(0, rect.left - 3)}px`;
+    targetBoxEl.style.top = `${Math.max(0, rect.top - 3)}px`;
+    targetBoxEl.style.width = `${rect.width + 6}px`;
+    targetBoxEl.style.height = `${rect.height + 6}px`;
+    targetBoxEl.classList.add('visible');
+    if (targetTimer) clearTimeout(targetTimer);
+    targetTimer = setTimeout(() => {
+      if (targetBoxEl) targetBoxEl.classList.remove('visible');
+    }, 1300);
+  }
+
+  function moveCursor(x, y, actionLabel = '', showIndicator = true) {
+    if (!showIndicator) return;
+    showOverlay(true);
+    const clampedX = Math.max(4, Math.min(window.innerWidth - 16, x));
+    const clampedY = Math.max(4, Math.min(window.innerHeight - 16, y));
+    saveCursorPos(clampedX, clampedY);
+
+    if (cursorChipEl) {
+      cursorChipEl.textContent = actionLabel ? `Antigravity · ${actionLabel}` : 'Antigravity';
+      if (chipTimer) clearTimeout(chipTimer);
+      if (actionLabel) {
+        chipTimer = setTimeout(() => {
+          if (cursorChipEl) cursorChipEl.textContent = 'Antigravity';
+        }, 1200);
+      }
+    }
+
+    if (cursorWrapEl) {
+      cursorWrapEl.style.transform = `translate3d(${Math.round(clampedX)}px, ${Math.round(clampedY)}px, 0)`;
+    }
+  }
+
   function triggerPulse(x, y) {
     if (!overlayHost || overlayHost.style.display === 'none' || !pulseEl) {
       return;
@@ -152,6 +301,15 @@
     pulseEl.classList.remove('active');
     void pulseEl.offsetWidth;
     pulseEl.classList.add('active');
+  }
+
+  function pressCursor(x, y) {
+    triggerPulse(x, y);
+    if (!cursorSvgEl) return;
+    cursorSvgEl.classList.add('pressing');
+    setTimeout(() => {
+      if (cursorSvgEl) cursorSvgEl.classList.remove('pressing');
+    }, 90);
   }
 
   function normalizeRef(ref) {
@@ -399,7 +557,7 @@
     return result;
   }
 
-  function click({ ref, selector, x, y, button = 'left', doubleClick = false, showIndicator = true } = {}) {
+  async function click({ ref, selector, x, y, button = 'left', doubleClick = false, showIndicator = true } = {}) {
     showOverlay(showIndicator);
     let target = null;
     let cx = x;
@@ -411,8 +569,10 @@
       const rect = target.getBoundingClientRect();
       cx = rect.left + rect.width / 2;
       cy = rect.top + rect.height / 2;
+      highlightTarget(target, showIndicator);
     } else if (typeof x === 'number' && typeof y === 'number') {
       target = document.elementFromPoint(x, y);
+      if (target) highlightTarget(target, showIndicator);
     } else {
       throw new Error('Provide ref, selector, or (x, y) coordinates');
     }
@@ -421,7 +581,11 @@
       throw new Error(`No element at (${cx}, ${cy})`);
     }
 
-    triggerPulse(cx, cy);
+    if (showIndicator) {
+      moveCursor(cx, cy, 'клик', true);
+      await new Promise((r) => setTimeout(r, 220));
+      pressCursor(cx, cy);
+    }
 
     const btnCode = button === 'right' ? 2 : button === 'middle' ? 1 : 0;
     const eventOpts = {
@@ -519,12 +683,19 @@
     }
   }
 
-  function fill({ ref, selector, value, clear = true, pressEnter = false, showIndicator = true } = {}) {
+  async function fill({ ref, selector, value, clear = true, pressEnter = false, showIndicator = true } = {}) {
     showOverlay(showIndicator);
     const target = resolveElement(ref, selector);
     target.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
     const rect = target.getBoundingClientRect();
-    triggerPulse(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    highlightTarget(target, showIndicator);
+    if (showIndicator) {
+      moveCursor(cx, cy, 'ввод', true);
+      await new Promise((r) => setTimeout(r, 220));
+      pressCursor(cx, cy);
+    }
 
     if (typeof target.focus === 'function') {
       target.focus({ preventScroll: true });
@@ -580,6 +751,16 @@
         target.focus({ preventScroll: true });
       }
     }
+    if (showIndicator && target && typeof target.getBoundingClientRect === 'function') {
+      const rect = target.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) {
+        highlightTarget(target, true);
+        moveCursor(rect.left + rect.width / 2, rect.top + rect.height / 2, 'клавиша', true);
+      } else {
+        const pos = loadCursorPos();
+        moveCursor(pos.x, pos.y, 'клавиша', true);
+      }
+    }
     dispatchKeyEvents(target, key);
     return { key, target: target.tagName ? target.tagName.toLowerCase() : 'document' };
   }
@@ -593,6 +774,11 @@
       } else {
         el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       }
+      if (showIndicator) {
+        const rect = el.getBoundingClientRect();
+        highlightTarget(el, true);
+        moveCursor(rect.left + rect.width / 2, rect.top + rect.height / 2, 'скролл', true);
+      }
     } else {
       if (direction === 'top') {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -602,6 +788,9 @@
         const dx = direction === 'right' ? amount : direction === 'left' ? -amount : 0;
         const dy = direction === 'down' ? amount : direction === 'up' ? -amount : 0;
         window.scrollBy({ left: dx, top: dy, behavior: 'instant' });
+      }
+      if (showIndicator) {
+        moveCursor(Math.round(window.innerWidth * 0.5), Math.round(window.innerHeight * 0.5), 'скролл', true);
       }
     }
     return {
@@ -657,9 +846,23 @@
     getText,
     checkWait,
     getTargetCoords,
-    setOverlayVisible(visible) {
-      if (visible) showOverlay(true);
-      else hideOverlay();
+    async setOverlayVisible(arg) {
+      let visible;
+      if (typeof arg === 'boolean') {
+        visible = arg;
+      } else if (arg && typeof arg === 'object' && 'visible' in arg) {
+        visible = Boolean(arg.visible);
+      } else {
+        visible = hiddenForScreenshot;
+      }
+      if (!visible) {
+        hiddenForScreenshot = true;
+        hideOverlay();
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
+      } else {
+        hiddenForScreenshot = false;
+        showOverlay(true);
+      }
     },
   };
 })();

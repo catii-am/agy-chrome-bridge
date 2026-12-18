@@ -1,5 +1,5 @@
 const WS_URL = 'ws://127.0.0.1:18923/ws/extension';
-const EXT_VERSION = '1.0.0';
+const EXT_VERSION = chrome.runtime.getManifest().version;
 
 let ws = null;
 let reconnectTimer = null;
@@ -309,6 +309,11 @@ async function runAgentMethod(tabId, method, arg = {}) {
   assertTabScriptable(tab);
   await ensureContentAgent(tab.id);
 
+  const payload =
+    arg && typeof arg === 'object' && !Array.isArray(arg)
+      ? { ...arg, showIndicator: settings.showIndicator }
+      : arg;
+
   const results = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     func: (m, a) => {
@@ -317,7 +322,7 @@ async function runAgentMethod(tabId, method, arg = {}) {
       }
       return window.__AGY_AGENT__[m](a);
     },
-    args: [method, { ...arg, showIndicator: settings.showIndicator }],
+    args: [method, payload],
   });
 
   if (!results || !results.length) {
@@ -749,7 +754,7 @@ async function handleCommand(action, params) {
 
       if (canScript) {
         try {
-          await runAgentMethod(tab.id, 'setOverlayVisible', false);
+          await runAgentMethod(tab.id, 'setOverlayVisible', { visible: false });
         } catch {
           // Ignore if overlay wasn't injected
         }
@@ -796,7 +801,7 @@ async function handleCommand(action, params) {
       } finally {
         if (canScript && settings.showIndicator) {
           try {
-            await runAgentMethod(tab.id, 'setOverlayVisible', true);
+            await runAgentMethod(tab.id, 'setOverlayVisible', { visible: true });
           } catch {
             // Ignore
           }
@@ -906,6 +911,13 @@ async function handleCommand(action, params) {
           await detachDebuggerIfTemporary(tab.id, true);
         }
       }
+    }
+
+    case 'reload_extension': {
+      setTimeout(() => {
+        chrome.runtime.reload();
+      }, 80);
+      return { reloading: true };
     }
 
     default:
