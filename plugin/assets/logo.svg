@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="agyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+  </defs>
+  <rect x="13" y="13" width="102" height="102" rx="24" fill="#0f172a" stroke="url(#agyGrad)" stroke-width="4" />
+  <path d="M64 30 L36 96 M64 30 L92 96 M46 74 L82 74" fill="none" stroke="url(#agyGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="94" cy="36" r="8" fill="#10b981" />
+</svg>

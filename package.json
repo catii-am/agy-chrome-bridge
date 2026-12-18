@@ -1,0 +1,30 @@
+{
+  "name": "agy-chrome-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "author": "catii-am",
+  "engines": {
+    "node": ">=20"
+  },
+  "description": "Local singleton WebSocket hub, MCP stdio server, and MV3 Chrome extension for zero-approval Chrome control in Antigravity",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/catii-am/agy-chrome-bridge.git"
+  },
+  "homepage": "https://github.com/catii-am/agy-chrome-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/catii-am/agy-chrome-bridge/issues"
+  },
+  "scripts": {
+    "daemon": "node server/daemon.js",
+    "mcp": "node server/mcp.js",
+    "install-plugin": "node scripts/install-plugin.js",
+    "test": "node server/cli-test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "ws": "^8.18.0",
+    "zod": "^3.25.0"
+  }
+}

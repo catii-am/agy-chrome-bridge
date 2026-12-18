@@ -1,0 +1,3 @@
+# Antigravity Chrome Bridge
+
+Whenever a task requires inspecting or controlling the user's running Google Chrome browser (active tabs, logged-in sessions, DOM interaction, screenshots, console/network checks, or cookies), prefer the `agy-chrome` MCP tools (`chrome_status`, `chrome_list_tabs`, `chrome_open_tab`, `chrome_navigate`, `chrome_snapshot`, `chrome_click`, `chrome_fill`, `chrome_press_key`, `chrome_scroll`, `chrome_wait_for`, `chrome_get_text`, `chrome_evaluate`, `chrome_screenshot`, `chrome_console_and_network`, `chrome_cookies`, `chrome_cdp`) instead of attaching `chrome-devtools` via remote debugging (`--autoConnect`), so Chrome never interrupts the user with remote-debugging approval dialogs.

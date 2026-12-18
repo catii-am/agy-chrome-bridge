@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Antigravity Chrome Bridge</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      width: 330px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .title img {
+      width: 20px;
+      height: 20px;
+    }
+    .status-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.paused { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .status-text {
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #334155; }
+    .btn-full {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .btn-warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+    .btn-warn:hover {
+      background: rgba(245, 158, 11, 0.22);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+    }
+    .row + .row {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .row label {
+      cursor: pointer;
+      user-select: none;
+    }
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .label-block {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 68px;
+      resize: vertical;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: var(--accent);
+    }
+    .hint {
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">
+      <img src="icons/icon48.png" alt="Antigravity" />
+      <span>Antigravity Chrome Bridge</span>
+    </div>
+  </div>
+
+  <div class="status-card">
+    <div class="status-left">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText" class="status-text">Проверка подключения...</span>
+    </div>
+    <button id="reconnectBtn" class="btn" type="button">Переподключить</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label for="autopilotToggle">Автопилот (разрешить действия)</label>
+      <input id="autopilotToggle" type="checkbox" />
+    </div>
+    <div class="row">
+      <label for="indicatorToggle">Рамка индикации на вкладке</label>
+      <input id="indicatorToggle" type="checkbox" />
+    </div>
+  </div>
+
+  <button id="detachBtn" class="btn btn-full btn-warn" type="button">
+    Отключить отладчик (убрать жёлтую плашку)
+  </button>
+
+  <div class="card">
+    <label class="label-block" for="blockedDomains">Исключённые домены (по одному на строку)</label>
+    <textarea id="blockedDomains" placeholder="bank.example.com&#10;mail.google.com"></textarea>
+    <div class="hint">
+      <span>Сохраняется автоматически</span>
+      <span id="saveNote"></span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

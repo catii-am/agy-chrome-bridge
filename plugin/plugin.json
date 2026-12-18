@@ -1,0 +1,14 @@
+{
+  "name": "agy-chrome-bridge",
+  "displayName": "Antigravity Chrome Bridge",
+  "version": "1.0.0",
+  "description": "Управление живым Google Chrome без окон подтверждения через расширение Antigravity Chrome Bridge (вкладки, DOM-снапшоты, клики, формы, скриншоты, куки, консоль/сеть и CDP).",
+  "logo": "assets/logo.svg",
+  "homepage": "https://github.com/catii-am/agy-chrome-bridge#readme",
+  "repository": "https://github.com/catii-am/agy-chrome-bridge",
+  "suggestedPrompts": [
+    "Проверь статус подключения Antigravity Chrome Bridge и покажи открытые вкладки",
+    "Открой http://localhost:3000 в моём Chrome и проверь ошибки в консоли",
+    "Сделай снапшот и скриншот текущей активной вкладки Chrome"
+  ]
+}

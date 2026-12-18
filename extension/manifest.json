@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Antigravity Chrome Bridge",
+  "version": "1.0.0",
+  "description": "Локальный мост для управления Chrome из Antigravity без диалогов подтверждения (DOM, вкладки, скриншоты, куки, консоль и CDP).",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "scripting",
+    "activeTab",
+    "storage",
+    "cookies",
+    "debugger",
+    "offscreen",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Antigravity Chrome Bridge",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  }
+}

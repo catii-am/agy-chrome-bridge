@@ -1,0 +1,7 @@
+node_modules/
+.hub-token
+dist/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
